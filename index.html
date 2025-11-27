@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>GoQuotes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Outfit", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .glass-nav {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(255, 255, 255, 0.3);
+      }
+      .card-shadow {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      }
+      .fade-in {
+        animation: fadeIn 0.3s ease-in-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .loader {
+        border: 3px solid #f3f3f3;
+        border-radius: 50%;
+        border-top: 3px solid #6366f1;
+        width: 24px;
+        height: 24px;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#6366f1",
+              secondary: "#8b5cf6",
+              background: "#f8fafc",
+              surface: "#ffffff",
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+
+  <body
+    class="bg-background text-slate-800 h-screen flex flex-col overflow-hidden"
+  >
+    <!-- Header -->
+    <header
+      class="bg-surface/80 backdrop-blur-md sticky top-0 z-20 px-6 py-4 border-b border-slate-100 flex justify-between items-center"
+    >
+      <h1
+        class="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent"
+        id="page-title"
+      >
+        Daily Quotes
+      </h1>
+      <button
+        id="refresh-btn"
+        class="p-2 rounded-full hover:bg-slate-100 active:scale-95 transition-transform text-slate-500"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-6 w-6"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+          />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main
+      id="app-content"
+      class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24 relative"
+    >
+      <div
+        id="loader-container"
+        class="hidden absolute inset-0 flex items-center justify-center bg-background z-10"
+      >
+        <div class="loader"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="glass-nav fixed bottom-0 w-full z-30 pb-safe">
+      <div class="flex justify-around items-center h-16 max-w-md mx-auto">
+        <button
+          onclick="router.navigate('home')"
+          class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-slate-400 hover:text-primary transition-colors"
+          data-target="home"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            />
+          </svg>
+          <span class="text-xs font-medium">Home</span>
+        </button>
+
+        <button
+          onclick="router.navigate('authors')"
+          class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-slate-400 hover:text-primary transition-colors"
+          data-target="authors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+          </svg>
+          <span class="text-xs font-medium">Authors</span>
+        </button>
+
+        <button
+          onclick="router.navigate('categories')"
+          class="nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-slate-400 hover:text-primary transition-colors"
+          data-target="categories"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1 0 013 12V7a4 4 0 014-4z"
+            />
+          </svg>
+          <span class="text-xs font-medium">Categories</span>
+        </button>
+      </div>
+    </nav>
+
+    <script>
+      const API_BASE = "https://api.api-ninjas.com/v2";
+      const API_KEY = "vBR6wvDkE6zudGoTxDv7yQ==omvO6LUMgZnjELSb";
+
+      const CATEGORIES = [
+        "wisdom",
+        "philosophy",
+        "life",
+        "truth",
+        "inspirational",
+        "relationships",
+        "love",
+        "faith",
+        "humor",
+        "success",
+        "courage",
+        "happiness",
+        "art",
+        "writing",
+        "fear",
+        "nature",
+        "time",
+        "freedom",
+        "death",
+        "leadership",
+      ];
+
+      /* ---------- FIXED API CLIENT ---------- */
+      const api = {
+        async get(endpoint, params = {}) {
+          const url = new URL(`${API_BASE}${endpoint}`);
+
+          Object.keys(params).forEach((key) => {
+            if (params[key]) {
+              url.searchParams.append(key, params[key]);
+            }
+          });
+
+          try {
+            const response = await fetch(url, {
+              headers: { "X-Api-Key": API_KEY },
+            });
+
+            if (!response.ok) throw new Error("Bad response");
+            return await response.json();
+          } catch (err) {
+            console.error("API Error:", err);
+            return null;
+          }
+        },
+
+        async getRandomQuotes() {
+          const data = await this.get("/randomquotes");
+          if (!data) return { quotes: [] };
+
+          return {
+            quotes: data.map((item) => ({
+              text: item.quote,
+              author: item.author,
+              work: item.work || null,
+              categories: item.categories || [],
+            })),
+          };
+        },
+
+        async getQuoteOfTheDay() {
+          const data = await this.get("/quoteoftheday");
+          if (!data) return null;
+
+          return {
+            quote: {
+              text: data[0].quote,
+              author: data[0].author,
+              work: data[0].work || null,
+              categories: data[0].categories || [],
+            },
+          };
+        },
+
+        async getQuotesByCategory(category) {
+          const data = await this.get("/randomquotes", { categories: category });
+
+          return {
+            quotes: data
+              ? data.map((item) => ({
+                  text: item.quote,
+                  author: item.author,
+                  work: item.work || null,
+                  categories: item.categories || [],
+                }))
+              : [],
+          };
+        },
+
+        async getQuotesByAuthor(author) {
+          const data = await this.get("/randomquotes", { author });
+
+          return {
+            quotes: data
+              ? data.map((item) => ({
+                  text: item.quote,
+                  author: item.author,
+                  work: item.work || null,
+                  categories: item.categories || [],
+                }))
+              : [],
+          };
+        },
+
+        getCategories() {
+          return CATEGORIES.map((cat) => ({
+            name: cat,
+            description: `Quotes about ${cat}`,
+          }));
+        },
+      };
+
+      /* ---------- UI ---------- */
+      const ui = {
+        content: document.getElementById("app-content"),
+        loader: document.getElementById("loader-container"),
+        title: document.getElementById("page-title"),
+        refreshBtn: document.getElementById("refresh-btn"),
+
+        showLoader(show) {
+          show
+            ? ui.loader.classList.remove("hidden")
+            : ui.loader.classList.add("hidden");
+        },
+
+        updateActiveNav(view) {
+          document.querySelectorAll(".nav-btn").forEach((btn) => {
+            btn.classList.toggle(
+              "text-primary",
+              btn.dataset.target === view
+            );
+            btn.classList.toggle(
+              "text-slate-400",
+              btn.dataset.target !== view
+            );
+          });
+        },
+
+        renderQuoteCard(q) {
+          return `
+          <div class="bg-surface p-6 rounded-2xl card-shadow mb-4 fade-in border border-slate-50">
+            <p class="text-lg font-medium text-slate-700 mb-3">${q.text}</p>
+            <p class="text-sm font-bold text-slate-900 mb-1">${q.author}</p>
+            ${
+              q.categories
+                ? `<div class="flex flex-wrap gap-1">${
+                    q.categories
+                      .map(
+                        (c) =>
+                          `<span class="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">${c}</span>`
+                      )
+                      .join("")
+                  }</div>`
+                : ""
+            }
+          </div>`;
+        },
+
+        renderListItem(text, click) {
+          return `
+          <div onclick="${click}" class="bg-surface p-4 rounded-xl card-shadow mb-3 fade-in flex justify-between items-center active:scale-[0.98] transition-transform cursor-pointer">
+            <span class="font-medium text-slate-700 text-lg">${text}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>`;
+        },
+
+        renderError(msg) {
+          return `
+          <div class="flex flex-col items-center justify-center h-64 fade-in text-center">
+            <p class="text-slate-600 font-medium mb-3">${msg}</p>
+            <button onclick="location.reload()" class="text-primary font-semibold">Try Again</button>
+          </div>`;
+        },
+      };
+
+      /* ---------- Router ---------- */
+      const state = {
+        authors: new Set(),
+      };
+
+      const router = {
+        async navigate(view, params = null) {
+          ui.showLoader(true);
+          ui.content.innerHTML = "";
+
+          ui.refreshBtn.style.display = "none";
+          ui.updateActiveNav(view);
+
+          if (view === "home") {
+            ui.title.innerText = "Daily Quotes";
+            ui.refreshBtn.style.display = "block";
+            ui.refreshBtn.onclick = () => router.navigate("home");
+
+            const data = await api.getRandomQuotes();
+            if (data && data.quotes.length) {
+              data.quotes.forEach((q) => state.authors.add(q.author));
+              ui.content.innerHTML = data.quotes
+                .map(ui.renderQuoteCard)
+                .join("");
+            } else {
+              ui.content.innerHTML = ui.renderError("Failed to load quotes.");
+            }
+          }
+
+          if (view === "authors") {
+            ui.title.innerText = "Authors";
+
+            if (state.authors.size === 0) {
+              const temp = await api.getRandomQuotes();
+              if (temp && temp.quotes) {
+                temp.quotes.forEach((q) => state.authors.add(q.author));
+              }
+            }
+
+            ui.content.innerHTML = Array.from(state.authors)
+              .sort()
+              .map((a) =>
+                ui.renderListItem(
+                  a,
+                  `router.navigate('filtered',{type:'author',val:'${a}'})`
+                )
+              )
+              .join("");
+          }
+
+          if (view === "categories") {
+            ui.title.innerText = "Categories";
+            ui.content.innerHTML = api
+              .getCategories()
+              .map((c) =>
+                ui.renderListItem(
+                  c.name,
+                  `router.navigate('filtered',{type:'category',val:'${c.name}'})`
+                )
+              )
+              .join("");
+          }
+
+          if (view === "filtered") {
+            const { type, val } = params;
+            ui.title.innerText = val;
+            ui.refreshBtn.style.display = "block";
+            ui.refreshBtn.innerHTML = "←";
+            ui.refreshBtn.onclick = () =>
+              router.navigate(type === "author" ? "authors" : "categories");
+
+            let data =
+              type === "author"
+                ? await api.getQuotesByAuthor(val)
+                : await api.getQuotesByCategory(val);
+
+            ui.content.innerHTML = data.quotes.length
+              ? data.quotes.map(ui.renderQuoteCard).join("")
+              : `<div class="text-center text-slate-400 mt-10">No quotes found.</div>`;
+          }
+
+          ui.showLoader(false);
+        },
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        router.navigate("home");
+      });
+    </script>
+  </body>
+</html>
